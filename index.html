@@ -56,7 +56,24 @@ fit();
 new ResizeObserver(fit).observe(area);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => e.preventDefault(), {passive:false});
-const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6382668,"index.wasm":12547571},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+// Read the shared slot again at write time. A tab that loaded an older
+// snapshot must never replace the progress of a newer game.
+const cupSlot = 'pip-kip:cove-cup';
+window.CoveSave = {
+  read(backup) {
+    try { return localStorage.getItem(cupSlot + (backup ? '.bak' : '')) ?? ''; }
+    catch { return null; }
+  },
+  write(expected, previous, next) {
+    try {
+      if ((localStorage.getItem(cupSlot) ?? '') !== expected) return -1;
+      localStorage.setItem(cupSlot + '.bak', previous || next);
+      localStorage.setItem(cupSlot, next);
+      return 1;
+    } catch { return 0; }
+  }
+};
+const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6649012,"index.wasm":12547571},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const onProgress = (loaded, total) => { if (total > 0) meter.value = loaded / total; };
 async function play() {
   try {

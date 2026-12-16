@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#151333">
+<title>Pip &amp; Kip · Citrus Cove</title>
+<link rel="icon" type="image/png" href="index.apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+body,html{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{background:#151333;color:#fff7d7;font:700 16px system-ui,sans-serif}
+main{position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);display:grid;place-items:center}
+canvas{outline:0;display:block;position:absolute;touch-action:none}
+#status{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#151333;text-align:center}
+#status[hidden]{display:none}
+#status img{width:min(28vh,132px);height:auto}
+#status progress{appearance:none;width:min(240px,65vw);border:3px solid #fff7d7;border-radius:30px;height:17px;margin:10px 0;background:#32234c;overflow:hidden;color:#ffcd32}
+progress::-moz-progress-bar{background:#ffcd32}
+progress::-webkit-progress-bar{background:#32234c}
+progress::-webkit-progress-value{background:#ffcd32;border-radius:30px}
+#status p{margin:0;max-width:360px}
+#rotate{display:none}
+@media (max-aspect-ratio:4/5){#rotate{position:absolute;bottom:12%;display:grid;justify-items:center;gap:10px;color:#fff7d7;text-align:center;font-size:clamp(14px,4vw,20px)}}
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<main>
+<canvas id="canvas" tabindex="0" aria-label="Pip and Kip. Drag and release to throw, or use the arrow keys and Enter. Escape pauses.">Enable WebGL 2 to play Pip and Kip.</canvas>
+<div id="rotate"><svg viewBox="0 0 56 46" width="56" height="46" fill="none" stroke="#ffcd32" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="16" width="48" height="26" rx="5"/><path d="M45 25v8M17 2a18 18 0 0 1 16 7M25 9h8V2"/></svg>Turn your phone sideways for larger controls</div>
+<div id="status" role="status"><img src="index.apple-touch-icon.png" alt=""><p>Loading Citrus Cove</p><progress max="1"></progress></div>
+</main>
+<script src="index.js"></script>
+<script>
+const canvas = document.querySelector('canvas');
+const panel = document.getElementById('status');
+const meter = panel.querySelector('progress');
+const area = document.querySelector('main');
+// Size for landscape even if the phone starts upright. Reallocating the
+// drawing buffer during rotation can leave an empty WebGL canvas in WebKit.
+const longSide = Math.max(area.clientWidth, area.clientHeight);
+const shortSide = Math.min(area.clientWidth, area.clientHeight);
+const density = Math.min(window.devicePixelRatio || 1, 2);
+const pixels = Math.min(120, Math.max(80, Math.round(Math.min(longSide / 16, shortSide / 9) * density)));
+canvas.width = pixels * 16;
+canvas.height = pixels * 9;
+function fit() {
+  const unit = Math.min(area.clientWidth / 16, area.clientHeight / 9);
+  canvas.style.width = Math.round(unit * 16) + 'px';
+  canvas.style.height = Math.round(unit * 9) + 'px';
+}
+fit();
+new ResizeObserver(fit).observe(area);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => e.preventDefault(), {passive:false});
+const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5754192,"index.wasm":12547571},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const onProgress = (loaded, total) => { if (total > 0) meter.value = loaded / total; };
+async function play() {
+  try {
+    // Reuse the real canvas for the support check. Keeping the previous frame
+    // causes WebKit to copy the color buffer onto itself on the next present.
+    if (typeof Engine === 'undefined' || !canvas.getContext('webgl2', {
+      alpha: false, antialias: false, preserveDrawingBuffer: false
+    })) {
+      throw new Error('WebGL 2 is required. Enable graphics acceleration or try another browser.');
+    }
+    const game = new Engine(config);
+    await game.startGame({ canvas, canvasResizePolicy: 0, onProgress });
+    fit();
+    panel.hidden = true;
+  } catch (err) {
+    meter.hidden = true;
+    panel.querySelector('p').textContent = String(err).includes('WebGL 2') ? err.message : 'Citrus Cove could not load. Reload the page to try again.';
+    console.error(err);
+  }
+}
+play();
+</script>
+</body>
+</html>
+

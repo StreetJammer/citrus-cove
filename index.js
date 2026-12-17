@@ -911,7 +911,7 @@ if (typeof window !== 'undefined') {
 
 return Engine;
 })(async (url, options) => {
-  if (url === 'index.pck') return fetch('index.pck?v=70EC69B51A12', options);
+  if (url === 'index.pck') return fetch('index.pck?v=63EDB400A393', options);
   if (url !== 'index.wasm') return fetch(url, options);
   const response = await fetch('index.wasm.bin', options);
   if (!response.ok) return response;
